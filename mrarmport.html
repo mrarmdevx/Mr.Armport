@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discord Manager | Portfolio</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com">
+    </script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'sans': ['Inter', 'Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        'glass': 'rgba(255, 255, 255, 0.03)',
+                        'glass-border': 'rgba(255, 255, 255, 0.08)',
+                        'glass-hover': 'rgba(255, 255, 255, 0.06)',
+                        'accent': '#6366f1',
+                        'accent-dim': '#4f46e5',
+                    },
+                    animation: {
+                        'fade-in-up': 'fadeInUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+                        'fade-in': 'fadeIn 0.6s ease forwards',
+                        'pulse-slow': 'pulseSlow 3s infinite',
+                        'shimmer': 'shimmer 2s infinite',
+                    },
+                    keyframes: {
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(30px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        pulseSlow: {
+                            '0%, 100%': { opacity: '1' },
+                            '50%': { opacity: '0.6' },
+                        },
+                        shimmer: {
+                            '0%': { backgroundPosition: '-200% 0' },
+                            '100%': { backgroundPosition: '200% 0' },
+                        },
+                    },
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #000000;
+            --glass-bg: rgba(255, 255, 255, 0.025);
+            --glass-border: rgba(255, 255, 255, 0.07);
+            --glass-hover: rgba(255, 255, 255, 0.055);
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.65);
+            --text-tertiary: rgba(255, 255, 255, 0.4);
+            --accent: #6366f1;
+            --accent-glow: rgba(99, 102, 241, 0.25);
+            --green: #22c55e;
+            --green-bg: rgba(34, 197, 94, 0.12);
+            --amber: #f59e0b;
+            --amber-bg: rgba(245, 158, 11, 0.1);
+            --red: #ef4444;
+        }
+
+        * {
+            scroll-behavior: smooth;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            background-color: #000000;
+            font-family: 'Inter', 'Plus Jakarta Sans', system-ui, sans-serif;
+            color: #ffffff;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Subtle radial grid overlay for depth */
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.04) 0%, transparent 60%),
+                radial-gradient(circle at 85% 30%, rgba(99, 102, 241, 0.03) 0%, transparent 55%),
+                radial-gradient(circle at 15% 70%, rgba(99, 102, 241, 0.03) 0%, transparent 50%);
+        }
+
+        /* Glassmorphism card */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 20px;
+            padding: 1px;
+            background: linear-gradient(135deg,
+                    rgba(255, 255, 255, 0.08) 0%,
+                    rgba(255, 255, 255, 0.02) 40%,
+                    rgba(255, 255, 255, 0.06) 100%);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+        .glass-card:hover {
+            background: var(--glass-hover);
+            border-color: rgba(255, 255, 255, 0.14);
+            transform: translateY(-4px);
+            box-shadow: 0 20px 60px -20px rgba(99, 102, 241, 0.15),
+                0 8px 24px -8px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Glass card - dimmed variant for in-dev */
+        .glass-card-dim {
+            background: rgba(255, 255, 255, 0.015);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 20px;
+            transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+            position: relative;
+        }
+        .glass-card-dim:hover {
+            background: rgba(255, 255, 255, 0.03);
+            border-color: rgba(255, 255, 255, 0.09);
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px -16px rgba(245, 158, 11, 0.08);
+        }
+
+        /* Active badge */
+        .badge-active {
+            background: var(--green-bg);
+            color: #22c55e;
+            border: 1px solid rgba(34, 197, 94, 0.25);
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 100px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .badge-active .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #22c55e;
+            animation: pulseSlow 3s infinite;
+            display: inline-block;
+        }
+
+        /* Under construction badge */
+        .badge-construction {
+            background: var(--amber-bg);
+            color: #f59e0b;
+            border: 1px solid rgba(245, 158, 11, 0.2);
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 100px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* Button styles */
+        .btn-primary {
+            background: rgba(99, 102, 241, 0.2);
+            border: 1px solid rgba(99, 102, 241, 0.35);
+            color: #a5b4fc;
+            padding: 9px 18px;
+            border-radius: 100px;
+            font-weight: 500;
+            font-size: 0.85rem;
+            letter-spacing: 0.02em;
+            transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            text-decoration: none;
+        }
+        .btn-primary:hover {
+            background: rgba(99, 102, 241, 0.35);
+            border-color: rgba(99, 102, 241, 0.6);
+            color: #c7d2fe;
+            box-shadow: 0 0 30px -8px rgba(99, 102, 241, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #e0e0e0;
+            padding: 9px 18px;
+            border-radius: 100px;
+            font-weight: 500;
+            font-size: 0.85rem;
+            letter-spacing: 0.02em;
+            transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            text-decoration: none;
+        }
+        .btn-outline:hover {
+            border-color: rgba(255, 255, 255, 0.45);
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.04);
+            transform: translateY(-2px);
+        }
+
+        .btn-submit {
+            background: #6366f1;
+            border: none;
+            color: #ffffff;
+            padding: 14px 32px;
+            border-radius: 100px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            letter-spacing: 0.03em;
+            transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+            cursor: pointer;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-submit:hover {
+            background: #4f46e5;
+            box-shadow: 0 16px 40px -12px rgba(99, 102, 241, 0.5);
+            transform: translateY(-2px);
+        }
+        .btn-submit:active {
+            transform: scale(0.97);
+        }
+        .btn-submit.loading {
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        /* Input fields */
+        .input-glass {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            padding: 14px 18px;
+            border-radius: 14px;
+            font-size: 0.95rem;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s ease;
+            width: 100%;
+            outline: none;
+        }
+        .input-glass:focus {
+            border-color: rgba(99, 102, 241, 0.5);
+            background: rgba(255, 255, 255, 0.05);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.08);
+        }
+        .input-glass::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Nav link */
+        .nav-link {
+            color: rgba(255, 255, 255, 0.55);
+            font-weight: 500;
+            font-size: 0.9rem;
+            letter-spacing: 0.03em;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            text-decoration: none;
+            padding: 8px 0;
+            position: relative;
+        }
+        .nav-link:hover,
+        .nav-link.active {
+            color: #ffffff;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: #6366f1;
+            border-radius: 2px;
+            transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .nav-link:hover::after,
+        .nav-link.active::after {
+            width: 100%;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #000000;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1a1a1a;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #fff;
+            padding: 14px 24px;
+            border-radius: 100px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            z-index: 9999;
+            transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.7);
+        }
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+        .toast.success {
+            border-color: rgba(34, 197, 94, 0.4);
+        }
+        .toast.error {
+            border-color: rgba(239, 68, 68, 0.4);
+        }
+
+        /* Lock icon SVG inline */
+        .lock-icon {
+            width: 14px;
+            height: 14px;
+            opacity: 0.7;
+        }
+
+        /* Member count */
+        .member-count {
+            font-weight: 700;
+            font-size: 1.3rem;
+            letter-spacing: -0.02em;
+            color: #ffffff;
+        }
+
+        /* Section divider */
+        .section-divider {
+            height: 1px;
+            background: linear-gradient(90deg,
+                    transparent 0%,
+                    rgba(255, 255, 255, 0.06) 30%,
+                    rgba(255, 255, 255, 0.1) 50%,
+                    rgba(255, 255, 255, 0.06) 70%,
+                    transparent 100%);
+        }
+
+        @media (max-width: 640px) {
+            .glass-card:hover {
+                transform: translateY(-2px);
+            }
+            .hero-title {
+                font-size: 2.5rem;
+                letter-spacing: -0.03em;
+            }
+        }
+        @media (min-width: 641px) and (max-width: 1024px) {
+            .hero-title {
+                font-size: 4rem;
+            }
+        }
+        @media (min-width: 1025px) {
+            .hero-title {
+                font-size: 5.5rem;
+                letter-spacing: -0.04em;
+            }
+        }
+    </style>
+</head>
+<body class="relative">
+
+    <!-- Background grid overlay -->
+    <div class="bg-grid"></div>
+
+    <!-- Toast notification -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Fixed Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 px-6 py-4" style="background: rgba(0,0,0,0.75); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); border-bottom: 1px solid rgba(255,255,255,0.06);">
+        <div class="max-w-6xl mx-auto flex items-center justify-between">
+            <a href="#home" class="text-white font-bold text-lg tracking-tight hover:text-indigo-300 transition-colors duration-300" style="letter-spacing: -0.02em;">
+                MR.ARM<span class="text-indigo-400">.</span>
+            </a>
+            <div class="flex items-center gap-8">
+                <a href="#home" class="nav-link active" data-section="home">Home</a>
+                <a href="#released" class="nav-link" data-section="released">Released</a>
+                <a href="#indev" class="nav-link" data-section="indev">In-Dev</a>
+                <a href="#contact" class="nav-link" data-section="contact">Contact</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Wrapper -->
+    <main class="relative z-10">
+
+        <!-- ==================== HOME SECTION ==================== -->
+        <section id="home" class="min-h-screen flex flex-col justify-center px-6 pt-24 pb-20 md:pt-32 md:pb-28">
+            <div class="max-w-6xl mx-auto w-full">
+                <!-- Hero -->
+                <div class="mb-16 md:mb-20 animate-fade-in-up" style="animation-delay: 0.1s; opacity: 0;">
+                    <p class="text-indigo-400 font-semibold text-sm tracking-widest uppercase mb-5">
+                        Discord Community Manager
+                    </p>
+                    <h1 class="hero-title font-black text-white leading-none mb-6" style="font-size: clamp(2.8rem, 7vw, 5.5rem); letter-spacing: -0.04em;">
+                        Mr.Arm<br>
+                    </h1>
+                    <p class="text-lg md:text-xl max-w-2xl" style="color: rgba(255,255,255,0.55); line-height: 1.7;">
+                        Hi I'm Mr.Arm or call me Arm, Manager, and scale high-engagement Discord communities
+                        From zero to hundreds of thousands — every server is crafted with precision
+                    </p>
+                </div>
+
+                <!-- Stats Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 md:gap-8 animate-fade-in-up" style="animation-delay: 0.3s; opacity: 0;">
+                    <div class="glass-card p-8 md:p-10 text-center sm:text-left">
+                        <p class="text-5xl md:text-6xl font-black text-white mb-2" style="letter-spacing: -0.04em;">10</p>
+                        <p class="text-sm uppercase tracking-widest font-semibold" style="color: rgba(255,255,255,0.45);">Total Projects</p>
+                        <p class="text-xs mt-2" style="color: rgba(255,255,255,0.3);">Discord</p>
+                    </div>
+                    <div class="glass-card p-8 md:p-10 text-center sm:text-left">
+                        <p class="text-5xl md:text-6xl font-black text-white mb-2" style="letter-spacing: -0.04em;">3<span class="text-indigo-400">+</span></p>
+                        <p class="text-sm uppercase tracking-widest font-semibold" style="color: rgba(255,255,255,0.45);">Years Experience</p>
+                        <p class="text-xs mt-2" style="color: rgba(255,255,255,0.3);">Community Management</p>
+                    </div>
+                </div>
+
+                <!-- Scroll indicator -->
+                <div class="mt-16 text-center animate-fade-in" style="animation-delay: 0.6s; opacity: 0;">
+                    <p class="text-xs uppercase tracking-widest mb-3" style="color: rgba(255,255,255,0.25);">Scroll to explore</p>
+                    <svg class="mx-auto animate-bounce" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section Divider -->
+        <div class="section-divider max-w-6xl mx-auto"></div>
+
+       <!-- ==================== RELEASED PROJECTS SECTION ==================== -->
+        <section id="released" class="min-h-screen px-6 py-24 md:py-32">
+            <div class="max-w-6xl mx-auto">
+                <!-- Section Header -->
+                <div class="mb-14 md:mb-20">
+                    <p class="text-indigo-400 font-semibold text-sm tracking-widest uppercase mb-4">Portfolio</p>
+                    <h2 class="text-4xl md:text-5xl font-black text-white mb-4" style="letter-spacing: -0.03em;">
+                        Released Projects
+                    </h2>
+                    <p class="text-lg" style="color: rgba(255,255,255,0.45); max-width: 500px;">
+                        Active communities I've built and managed Discord
+                    </p>
+                </div>
+
+                <!-- Project Cards Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
+                    <!-- Card 1: Anime Guardian -->
+                    <div class="glass-card p-7 flex flex-col justify-between" style="min-height: 280px;">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-xl font-bold text-white" style="letter-spacing: -0.02em;">Anime Guardian</h3>
+                                <span class="badge-active"><span class="dot"></span> Active</span>
+                            </div>
+                            <p class="text-sm mb-1" style="color: rgba(255,255,255,0.4);">Content Creator Manager</p>
+                            <p class="member-count mt-3">2.5K<span style="color: rgba(255,255,255,0.5); font-weight: 400;">+</span></p>
+                            <p class="text-xs" style="color: rgba(255,255,255,0.3);">Members</p>
+                        </div>
+                        <div class="flex flex-wrap gap-3 mt-6">
+                            <a href="https://discord.gg/animeguardian" target="_blank" rel="noopener" class="btn-primary">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515a.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0a12.64 12.64 0 0 0-.617-1.25a.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057a19.9 19.9 0 0 0 5.993 3.03a.078.078 0 0 0 .084-.028a14.09 14.09 0 0 0 1.226-1.994a.076.076 0 0 0-.041-.106a13.107 13.107 0 0 1-1.872-.892a.077.077 0 0 1-.008-.128a10.2 10.2 0 0 0 .372-.292a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127a12.299 12.299 0 0 1-1.873.892a.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028a19.839 19.839 0 0 0 6.002-3.03a.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.956-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.955-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.946 2.418-2.157 2.418z"/></svg>
+                                Discord
+                            </a>
+                            <a href="https://www.roblox.com/games/17282336195/Anime-Guardians" target="_blank" rel="noopener" class="btn-outline">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="2" width="20" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="17" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">R</text></svg>
+                                Roblox
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Card 2: Anime Reversal -->
+                    <div class="glass-card p-7 flex flex-col justify-between" style="min-height: 280px;">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-xl font-bold text-white" style="letter-spacing: -0.02em;">Anime Reversal</h3>
+                                <span class="badge-active"><span class="dot"></span> Active</span>
+                            </div>
+                            <p class="text-sm mb-1" style="color: rgba(255,255,255,0.4);">Manager</p>
+                           <p class="member-count mt-3">2.6K<span style="color: rgba(255,255,255,0.5); font-weight: 400;">+</span></p>
+                            <p class="text-xs" style="color: rgba(255,255,255,0.3);">Members</p>
+                        </div>
+                        <div class="flex flex-wrap gap-3 mt-6">
+                            <a href="https://discord.gg/animereversal" target="_blank" rel="noopener" class="btn-primary">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515a.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0a12.64 12.64 0 0 0-.617-1.25a.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057a19.9 19.9 0 0 0 5.993 3.03a.078.078 0 0 0 .084-.028a14.09 14.09 0 0 0 1.226-1.994a.076.076 0 0 0-.041-.106a13.107 13.107 0 0 1-1.872-.892a.077.077 0 0 1-.008-.128a10.2 10.2 0 0 0 .372-.292a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127a12.299 12.299 0 0 1-1.873.892a.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028a19.839 19.839 0 0 0 6.002-3.03a.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.956-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.955-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.946 2.418-2.157 2.418z"/></svg>
+                                Discord
+                            </a>
+                            <a href="https://www.roblox.com/games/85535589075948/Anime-Reversal" target="_blank" rel="noopener" class="btn-outline">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="2" width="20" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="17" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">R</text></svg>
+                                Roblox
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Card 3: Jood Piece -->
+                    <div class="glass-card p-7 flex flex-col justify-between" style="min-height: 280px;">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-xl font-bold text-white" style="letter-spacing: -0.02em;">Jood Piece</h3>
+                                <span class="badge-active"><span class="dot"></span> Active</span>
+                            </div>
+                            <p class="text-sm mb-1" style="color: rgba(255,255,255,0.4);">Manager</p>
+                            <p class="member-count mt-3">2K<span style="color: rgba(255,255,255,0.5); font-weight: 400;">+</span></p>
+                            <p class="text-xs" style="color: rgba(255,255,255,0.3);">Members</p>
+                        </div>
+                        <div class="flex flex-wrap gap-3 mt-6">
+                            <a href="https://discord.gg/joodpiece" target="_blank" rel="noopener" class="btn-primary">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515a.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0a12.64 12.64 0 0 0-.617-1.25a.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057a19.9 19.9 0 0 0 5.993 3.03a.078.078 0 0 0 .084-.028a14.09 14.09 0 0 0 1.226-1.994a.076.076 0 0 0-.041-.106a13.107 13.107 0 0 1-1.872-.892a.077.077 0 0 1-.008-.128a10.2 10.2 0 0 0 .372-.292a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127a12.299 12.299 0 0 1-1.873.892a.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028a19.839 19.839 0 0 0 6.002-3.03a.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.956-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.955-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.946 2.418-2.157 2.418z"/></svg>
+                                Discord
+                            </a>
+                            <a href="https://www.roblox.com/games/110029522258215/JOOD-PIECE" target="_blank" rel="noopener" class="btn-outline">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="2" width="20" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="17" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">R</text></svg>
+                                Roblox
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Card 4: Godverse Awakening -->
+                    <div class="glass-card p-7 flex flex-col justify-between" style="min-height: 280px;">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-xl font-bold text-white" style="letter-spacing: -0.02em;">Godverse Awakening</h3>
+                                <span class="badge-active"><span class="dot"></span> Active</span>
+                            </div>
+                            <p class="text-sm mb-1" style="color: rgba(255,255,255,0.4);">Manager</p>
+                            <p class="member-count mt-3">1K<span style="color: rgba(255,255,255,0.5); font-weight: 400;">+</span></p>
+                            <p class="text-xs" style="color: rgba(255,255,255,0.3);">Members</p>
+                        </div>
+                        <div class="flex flex-wrap gap-3 mt-6">
+                            <a href="https://discord.gg/2Exg5b3f46" target="_blank" rel="noopener" class="btn-primary">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515a.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0a12.64 12.64 0 0 0-.617-1.25a.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057a19.9 19.9 0 0 0 5.993 3.03a.078.078 0 0 0 .084-.028a14.09 14.09 0 0 0 1.226-1.994a.076.076 0 0 0-.041-.106a13.107 13.107 0 0 1-1.872-.892a.077.077 0 0 1-.008-.128a10.2 10.2 0 0 0 .372-.292a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127a12.299 12.299 0 0 1-1.873.892a.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028a19.839 19.839 0 0 0 6.002-3.03a.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.956-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.955-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.946 2.418-2.157 2.418z"/></svg>
+                              Discord
+                            </a>
+                            <a href="https://www.roblox.com/games/123669682680658/Godverse-Awakening" target="_blank" rel="noopener" class="btn-outline">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="2" width="20" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="17" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">R</text></svg>
+                                Roblox
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section Divider -->
+        <div class="section-divider max-w-6xl mx-auto"></div>
+
+        <!-- ==================== IN-DEVELOPMENT SECTION ==================== -->
+        <section id="indev" class="min-h-screen px-6 py-24 md:py-32">
+            <div class="max-w-6xl mx-auto">
+                <!-- Section Header -->
+                <div class="mb-14 md:mb-20">
+                    <p class="text-amber-400 font-semibold text-sm tracking-widest uppercase mb-4">Classified</p>
+                    <h2 class="text-4xl md:text-5xl font-black text-white mb-4" style="letter-spacing: -0.03em;">
+                        In-Development
+                    </h2>
+                    <p class="text-lg" style="color: rgba(255,255,255,0.4); max-width: 500px;">
+                        Projects currently under construction. Stay tuned.
+                    </p>
+                </div>
+
+                <!-- In-Dev Cards Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+                    <!-- 1. Internity Fectum -->
+                    <div class="glass-card-dim p-6 flex flex-col justify-between" style="min-height: 200px;">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="text-lg font-bold text-white" style="letter-spacing: -0.01em;">Internity Fectum</h3>
+                                <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="rgba(245,158,11,0.7)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            </div>
+                            <p class="text-xs" style="color: rgba(255,255,255,0.35);">Manager</p>
+                            <span class="badge-construction mt-3">Status: Under Construction</span>
+                        </div>
+                        <a href="https://discord.gg/WbN2rwv3vT" target="_blank" rel="noopener" class="btn-outline mt-4 text-xs py-2 px-4 w-fit">
+                            Discord Preview
+                        </a>
+                    </div>
+
+                    <!-- 2. Uma Aegis X -->
+                    <div class="glass-card-dim p-6 flex flex-col justify-between" style="min-height: 200px;">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="text-lg font-bold text-white" style="letter-spacing: -0.01em;">Uma Aegis X</h3>
+                                <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="rgba(245,158,11,0.7)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            </div>
+                            <p class="text-xs" style="color: rgba(255,255,255,0.35);">Manager</p>
+                            <span class="badge-construction mt-3">Status: Under Construction</span>
+                        </div>
+                        <a href="https://discord.gg/xsdR893Y6z" target="_blank" rel="noopener" class="btn-outline mt-4 text-xs py-2 px-4 w-fit">
+                            Discord Preview
+                        </a>
+                    </div>
+
+                    <!-- 3. Anime Zero -->
+                    <div class="glass-card-dim p-6 flex flex-col justify-between" style="min-height: 200px;">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="text-lg font-bold text-white" style="letter-spacing: -0.01em;">Anime Zero</h3>
+                                <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="rgba(245,158,11,0.7)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            </div>
+                            <p class="text-xs" style="color: rgba(255,255,255,0.35);">Manager</p>
+                            <span class="badge-construction mt-3">Status: Under Construction</span>
+                        </div>
+                        <a href="https://discord.gg/VPB5GFEgcb" target="_blank" rel="noopener" class="btn-outline mt-4 text-xs py-2 px-4 w-fit">
+                            Discord Preview
+                        </a>
+                    </div>
+
+                    <!-- 4. The Other Side -->
+                    <div class="glass-card-dim p-6 flex flex-col justify-between" style="min-height: 200px;">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="text-lg font-bold text-white" style="letter-spacing: -0.01em;">The Other Side</h3>
+                                <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="rgba(245,158,11,0.7)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            </div>
+                            <p class="text-xs" style="color: rgba(255,255,255,0.35);">Manager</p>
+                            <span class="badge-construction mt-3">Status: Under Construction</span>
+                        </div>
+                        <a href="https://discord.gg/sGTFeUPWqk" target="_blank" rel="noopener" class="btn-outline mt-4 text-xs py-2 px-4 w-fit">
+                            Discord Preview
+                        </a>
+                    </div>
+
+                    <!-- 5. OVERDRIVE! -->
+                    <div class="glass-card-dim p-6 flex flex-col justify-between" style="min-height: 200px;">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="text-lg font-bold text-white" style="letter-spacing: -0.01em;">OVERDRIVE!</h3>
+                                <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="rgba(245,158,11,0.7)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            </div>
+                            <p class="text-xs" style="color: rgba(255,255,255,0.35);">Manager</p>
+                            <span class="badge-construction mt-3">Status: Under Construction</span>
+                        </div>
+                        <a href="https://discord.gg/d4MVRcjTbT" target="_blank" rel="noopener" class="btn-outline mt-4 text-xs py-2 px-4 w-fit">
+                            Discord Preview
+                        </a>
+                    </div>
+
+                    <!-- 6. Anime Seas -->
+                    <div class="glass-card-dim p-6 flex flex-col justify-between" style="min-height: 200px;">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="text-lg font-bold text-white" style="letter-spacing: -0.01em;">Anime Seas</h3>
+                                <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="rgba(245,158,11,0.7)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            </div>
+                            <p class="text-xs" style="color: rgba(255,255,255,0.35);">Administrator</p>
+                            <span class="badge-construction mt-3">Status: Under Construction</span>
+                        </div>
+                        <a href="https://discord.gg/animeseas" target="_blank" rel="noopener" class="btn-outline mt-4 text-xs py-2 px-4 w-fit">
+                            Discord Preview
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section Divider -->
+        <div class="section-divider max-w-6xl mx-auto"></div>
+
+        <!-- ==================== CONTACT SECTION ==================== -->
+        <section id="contact" class="min-h-screen px-6 py-24 md:py-32 flex items-center">
+            <div class="max-w-3xl mx-auto w-full">
+                <!-- Section Header -->
+                <div class="mb-14 md:mb-20 text-center">
+                    <p class="text-indigo-400 font-semibold text-sm tracking-widest uppercase mb-4">Get In Touch</p>
+                    <h2 class="text-4xl md:text-5xl font-black text-white mb-4" style="letter-spacing: -0.03em;">
+                        Contact
+                    </h2>
+                    <p class="text-lg mx-auto" style="color: rgba(255,255,255,0.45); max-width: 450px;">
+                        Have a project in mind? Let's build something great together.
+                    </p>
+                </div>
+
+                <!-- Contact Form -->
+                <div class="glass-card p-8 md:p-10 mb-10">
+                    <form id="contactForm" class="space-y-6">
+                        <div>
+                            <label for="name" class="block text-sm font-semibold mb-2 text-white" style="letter-spacing: 0.02em;">Name / Discord ID</label>
+                            <input type="text" id="name" name="name" class="input-glass" placeholder="e.g. real_mr.arm" required autocomplete="off">
+                        </div>
+                        <div>
+                            <label for="message" class="block text-sm font-semibold mb-2 text-white" style="letter-spacing: 0.02em;">Message</label>
+                            <textarea id="message" name="message" rows="5" class="input-glass resize-none" placeholder="Tell me about your project or community..." required></textarea>
+                        </div>
+                        <div>
+                            <button type="submit" id="submitBtn" class="btn-submit">
+                                <span id="btnText">Send Message</span>
+                                <span id="btnLoader" class="hidden" style="display:none;">
+                                    <svg class="animate-spin inline-block" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10" stroke="rgba(255,255,255,0.3)"/><path d="M12 2a10 10 0 0 1 10 10" stroke="white" stroke-linecap="round"/></svg>
+                                    Sending...
+                                </span>
+                            </button>
+                        </div>
+                        <div id="formFeedback" class="text-sm text-center min-h-[20px] transition-all duration-300"></div>
+                    </form>
+                </div>
+
+                <!-- Social Links -->
+                <div class="flex flex-wrap items-center justify-center gap-6 md:gap-10">
+                    <a href="https://discord.gg/Gje7JDtRPT" target="_blank" rel="noopener" class="flex items-center gap-2 text-sm font-medium transition-all duration-300 hover:text-white" style="color: rgba(255,255,255,0.5);">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515a.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0a12.64 12.64 0 0 0-.617-1.25a.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057a19.9 19.9 0 0 0 5.993 3.03a.078.078 0 0 0 .084-.028a14.09 14.09 0 0 0 1.226-1.994a.076.076 0 0 0-.041-.106a13.107 13.107 0 0 1-1.872-.892a.077.077 0 0 1-.008-.128a10.2 10.2 0 0 0 .372-.292a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127a12.299 12.299 0 0 1-1.873.892a.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028a19.839 19.839 0 0 0 6.002-3.03a.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.956-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.955-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.946 2.418-2.157 2.418z"/></svg>
+                        Discord Server
+                    </a>
+                    <a href="https://github.com/MrArmDev01" target="_blank" rel="noopener" class="flex items-center gap-2 text-sm font-medium transition-all duration-300 hover:text-white" style="color: rgba(255,255,255,0.5);">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+                        GitHub
+                    </a>
+                    <a href="https://www.tiktok.com/@mr.armxso" target="_blank" rel="noopener" class="flex items-center gap-2 text-sm font-medium transition-all duration-300 hover:text-white" style="color: rgba(255,255,255,0.5);">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>
+                        TikTok
+                    </a>
+                </div>
+
+                <!-- Discord Username -->
+                <p class="text-center mt-8 text-sm" style="color: rgba(255,255,255,0.35);">
+                    Discord: <span class="text-white font-semibold">real_mr.arm</span>
+                </p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="relative z-10 px-6 py-8 border-t" style="border-color: rgba(255,255,255,0.05);">
+        <div class="max-w-6xl mx-auto text-center">
+            <p class="text-xs" style="color: rgba(255,255,255,0.25);">
+                &copy; <span id="currentYear"></span> Mr. Arm &mdash; Discord Architect. All rights reserved.
+            </p>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // Set current year
+        document.getElementById('currentYear').textContent = new Date().getFullYear();
+
+        // ==================== NAVIGATION ACTIVE STATE ====================
+        const sections = document.querySelectorAll('section[id]');
+        const navLinks = document.querySelectorAll('.nav-link');
+
+        function updateActiveNav() {
+            let currentSection = 'home';
+            const scrollPos = window.scrollY + 120;
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                const sectionHeight = section.offsetHeight;
+                if (scrollPos >= sectionTop && scrollPos < sectionTop + sectionHeight) {
+                    currentSection = section.getAttribute('id');
+                }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('data-section') === currentSection) {
+                    link.classList.add('active');
+                }
+            });
+        }
+
+        window.addEventListener('scroll', updateActiveNav, { passive: true });
+        window.addEventListener('load', updateActiveNav);
+
+        // Smooth scroll for nav links
+        navLinks.forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('data-section');
+                const target = document.getElementById(targetId);
+                if (target) {
+                    const navHeight = 80;
+                    const targetPosition = target.offsetTop - navHeight;
+                    window.scrollTo({
+                        top: targetPosition,
+                        behavior: 'smooth'
+                    });
+                }
+            });
+        });
+
+        // ==================== SCROLL ANIMATIONS ====================
+        const animatedElements = document.querySelectorAll('.animate-fade-in-up, .animate-fade-in');
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = entry.target.classList.contains('animate-fade-in-up') ?
+                        'translateY(0)' : 'none';
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, {
+            threshold: 0.15,
+            rootMargin: '0px 0px -50px 0px'
+        });
+
+        animatedElements.forEach(el => {
+            observer.observe(el);
+        });
+
+        // ==================== TOAST SYSTEM ====================
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast ' + type + ' show';
+            clearTimeout(toast._timeout);
+            toast._timeout = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 4000);
+        }
+
+       // ==================== DISCORD WEBHOOK ====================
+        const WEBHOOK_URL =
+            'https://discord.com/api/webhooks/1503653994512257136/JLEjYP83LDss0hAzIPW8dcHbwuGXLPuuvRRN_mIKCTAtw377iarDeCWORmJFdtmEe2Y8';
+
+        const contactForm = document.getElementById('contactForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const btnText = document.getElementById('btnText');
+        const btnLoader = document.getElementById('btnLoader');
+        const formFeedback = document.getElementById('formFeedback');
+
+        contactForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('name').value.trim();
+            const message = document.getElementById('message').value.trim();
+
+            if (!name || !message) {
+                formFeedback.textContent = 'Please fill in all fields.';
+                formFeedback.style.color = '#f59e0b';
+                return;
+            }
+
+            // Loading state
+            submitBtn.classList.add('loading');
+            btnText.style.display = 'none';
+            btnLoader.style.display = 'inline-flex';
+            btnLoader.classList.remove('hidden');
+            formFeedback.textContent = '';
+
+            const payload = {
+                username: 'Portfolio Contact | Mr. Arm',
+                avatar_url: 'https://cdn.discordapp.com/embed/avatars/0.png',
+                embeds: [{
+                    title: '📬 New Contact Message',
+                    description: 'Someone reached out via your portfolio.',
+                    color: 0x6366f1,
+                    fields: [{
+                            name: '👤 Name / Discord ID',
+                            value: name,
+                            inline: true
+                        },
+                        {
+                            name: '💬 Message',
+                            value: message.length > 1000 ? message.substring(0, 997) +
+                                '...' : message,
+                            inline: false
+                        }
+                    ],
+                    footer: {
+                        text: 'Portfolio Contact Form • ' + new Date().toLocaleString(
+                            'en-US', {
+                                timeZoneName: 'short'
+                            })
+                    },
+                    timestamp: new Date().toISOString()
+                }]
+            };
+
+            try {
+                const response = await fetch(WEBHOOK_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    formFeedback.textContent =
+                        '✓ Message sent successfully! I\'ll get back to you soon.';
+                    formFeedback.style.color = '#22c55e';
+                    contactForm.reset();
+                    showToast('Message sent successfully!', 'success');
+                } else if (response.status === 429) {
+                    formFeedback.textContent =
+                        '⏳ Rate limited. Please wait a moment and try again.';
+                    formFeedback.style.color = '#f59e0b';
+                    showToast('Rate limited. Please wait a moment.', 'error');
+                } else {
+                    throw new Error('Webhook responded with status: ' + response.status);
+                }
+            } catch (error) {
+                console.error('Webhook error:', error);
+                formFeedback.textContent =
+                    '✗ Failed to send message. Please try again or contact me directly on Discord: real_mr.arm';
+                formFeedback.style.color = '#ef4444';
+                showToast('Failed to send. Try Discord: real_mr.arm', 'error');
+            } finally {
+                // Reset button
+                submitBtn.classList.remove('loading');
+                btnText.style.display = 'inline';
+                btnLoader.style.display = 'none';
+                btnLoader.classList.add('hidden');
+            }
+        });
+
+        // ==================== KEYBOARD NAVIGATION ====================
+        document.addEventListener('keydown', function(e) {
+            const currentIndex = Array.from(navLinks).findIndex(link => link.classList.contains(
+                'active'));
+            let targetIndex = currentIndex;
+
+            if (e.key === 'ArrowDown' || e.key === 'j') {
+                e.preventDefault();
+                targetIndex = Math.min(currentIndex + 1, navLinks.length - 1);
+            } else if (e.key === 'ArrowUp' || e.key === 'k') {
+                e.preventDefault();
+                targetIndex = Math.max(currentIndex - 1, 0);
+            }
+
+            if (targetIndex !== currentIndex && targetIndex >= 0 && targetIndex < navLinks.length) {
+                navLinks[targetIndex].click();
+            }
+        });
+
+        console.log('%c🛡️ Discord Architect Portfolio %cReady',
+            'font-size: 1.2em; font-weight: bold; color: #6366f1;',
+            'color: #22c55e; font-weight: bold;');
+        console.log('%cBuilt with precision. Deploy-ready.', 'color: rgba(255,255,255,0.5);');
+    </script>
+</body>
+</html>
